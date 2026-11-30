@@ -1,0 +1,93 @@
+# Core Concepts
+
+## Exchange rate
+
+When you supply 1,000 DAI to Compound, you do not get an IOU for 1,000 DAI. You get cDAI tokens. These cToken shares represent your proportional claim on the pool, exactly like Uniswap V2 LP tokens represent your share of a liquidity pool.
+
+For a market with cTokens in circulation, the exchange rate gives the amount of underlying asset per cToken.
+
+```math
+\text{Exchange rate} = \frac{\mathtt{totalCash} + \mathtt{totalBorrows} - \mathtt{totalReserves}}{\mathtt{totalSupply}}
+```
+
+When no cTokens are in circulation, Compound uses the market’s configured initial exchange rate.
+
+Imagine you deposit 100 USDC into Compound and receive 100 cUSDC. To keep the math simple, assume the market starts at 1 cUSDC = 1 USDC.
+
+| What happens | USDC in the pool (`totalCash`) | USDC borrowers owe (`totalBorrows`) | USDC set aside for reserves (`totalReserves`) | cUSDC in circulation (`totalSupply`) |
+| --- | ---: | ---: | ---: | ---: |
+| Everyone deposits a total of 1,000 USDC | 1,000 | 0 | 0 | 1,000 |
+| Someone borrows 600 USDC | 400 | 600 | 0 | 1,000 |
+| The borrower accrues 60 USDC in interest, with 6 going to reserves | 400 | 660 | 6 | 1,000 |
+
+When someone borrows 600 USDC, the exchange rate stays at 1 USDC per cUSDC. The pool has 600 less in cash, and borrowers owe it 600 more.
+
+Once interest accrues, the exchange rate rises.
+
+```math
+\frac{400 + 660 - 6}{1{,}000} = 1.054 \text{ USDC per cUSDC}
+```
+
+You still hold 100 cUSDC, and they’re now worth 105.40 USDC. Your balance stayed the same. Each cUSDC is worth more because it now represents a share of the interest borrowers owe, after subtracting the protocol’s reserves.
+
+## Interest Rate Mechanics
+
+Compound uses a Jump Rate Model for interest rates. The model defines a "kink" in the rate curve, typically at 80% utilization. Below the kink, the borrow rate increases linearly but gently. Above the kink, the rate spikes sharply. This creates a strong incentive for the market to stay below the kink: borrowing becomes very expensive above 80% utilization, which encourages repayments and new deposits.
+
+### Supply Rate
+
+The supply rate reflects the share of borrower interest that goes to suppliers, spread across the entire pool.
+
+```math
+\mathtt{supplyRate} = \mathtt{borrowRate} \times \mathtt{utilizationRate} \times (1 - \mathtt{reserveFactor})
+```
+
+Both examples start with a 1,000 USDC pool, zero accumulated reserves, and a 10% reserve factor. Compound V2 calculates rates per block. These examples use simple annualized rates to make the arithmetic easier.
+
+#### Example 1 — 600 USDC borrowed
+
+The pool has 400 USDC in cash and 600 USDC on loan, so utilization is 60%. At a 10% borrow rate, borrowers accrue 60 USDC in annualized interest. Of that, 6 USDC goes to reserves and 54 USDC goes to suppliers. Spread across the 1,000 USDC pool, that gives a **5.4% supply rate**.
+
+```math
+10\% \times 60\% \times (1 - 10\%) = 5.4\%
+```
+
+#### Example 2 — 900 USDC borrowed
+
+The pool now has 100 USDC in cash and 900 USDC on loan, so utilization is 90%. Suppose that puts the market above its kink and the borrow rate rises to 20%. Borrowers accrue 180 USDC in annualized interest. Of that, 18 USDC goes to reserves and 162 USDC goes to suppliers, giving a **16.2% supply rate**.
+
+```math
+20\% \times 90\% \times (1 - 10\%) = 16.2\%
+```
+
+### Borrow Interest Accrual
+
+Interest accrues lazily. The protocol does not update every borrower's balance every block. Instead, it maintains a global `borrowIndex` that grows each time `accrueInterest()` is called. Each borrower stores a snapshot of the `borrowIndex` from their last interaction. The protocol uses that snapshot to compute their current balance on demand.
+
+```math
+\mathtt{currentBorrow} = \mathtt{snapshot.principal} \times \frac{\mathtt{currentBorrowIndex}}{\mathtt{snapshot.interestIndex}}
+```
+
+This is the same pattern as Uniswap V2's cumulative price oracle: store a running accumulator, compute differences on demand.
+
+The key is the ratio `currentBorrowIndex / snapshot.interestIndex`. It tells you how much the debt has grown since the borrower’s balance was last recorded. `snapshot.principal` is the balance recorded at that point.
+
+Suppose the market’s borrow index is 1.32 today. Two borrowers each had 100 USDC recorded in their snapshots, but at different times.
+
+#### Example 1 — Balance recorded at index 1.00
+
+```math
+100 \times \frac{1.32}{1.00} = 132\text{ USDC}
+```
+
+The index grew by 32% since the snapshot, so the borrower owes 132 USDC.
+
+#### Example 2 — Balance recorded later, at index 1.20
+
+```math
+100 \times \frac{1.32}{1.20} = 110\text{ USDC}
+```
+
+The index grew by 10% since this snapshot, so the borrower owes 110 USDC.
+
+Both borrowers use the same current index. Dividing by each borrower’s saved index applies only the growth that happened after their balance was recorded.
