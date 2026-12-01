@@ -75,7 +75,7 @@ contract ExponentialNoError {
 
     /// @notice Divide a uint by an Exp, returning a uint.
     function div_(uint256 a, Exp memory b) internal pure returns (uint256) {
-        return (a * expScale + b.mantissa / 2 ) / b.mantissa;
+        return (a * expScale + b.mantissa / 2) / b.mantissa;
     }
 
     /// @notice Add two Exp values.

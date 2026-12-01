@@ -91,3 +91,93 @@ The index grew by 32% since the snapshot, so the borrower owes 132 USDC.
 The index grew by 10% since this snapshot, so the borrower owes 110 USDC.
 
 Both borrowers use the same current index. Dividing by each borrower’s saved index applies only the growth that happened after their balance was recorded.
+
+## Utilization Rate
+
+Utilization compares what borrowers owe with the total value backing suppliers’ cTokens.
+
+```math
+\mathtt{utilizationRate} = \frac{\mathtt{borrows}}{\mathtt{cash} + \mathtt{borrows} - \mathtt{reserves}}
+```
+
+- `cash` is the underlying tokens held by the cToken contract.
+- `borrows` is the total amount borrowers owe, including accrued interest.
+- `reserves` is the amount set aside for the protocol.
+
+The denominator includes the suppliers’ share of accrued interest. If `borrows` is zero, utilization is zero.
+
+### Example 1 — 600 USDC borrowed from a 1,000 USDC pool
+
+The market now holds 400 USDC in cash, borrowers owe 600 USDC, and reserves are 0.
+
+```math
+\text{Utilization} = \frac{600}{400 + 600 - 0} = \frac{600}{1{,}000} = \mathbf{60\%}
+```
+
+### Example 2 — The same loan accrues 60 USDC in interest
+
+The borrower now owes 660 USDC. Cash stays at 400 USDC because no repayment has happened. With a 10% reserve factor, 6 USDC of the accrued interest goes to reserves, and 54 USDC increases the value backing suppliers’ cTokens.
+
+```math
+\text{Utilization} = \frac{660}{400 + 660 - 6} = \frac{660}{1{,}054} \approx \mathbf{62.62\%}
+```
+
+## The Rate Formulas
+
+### Borrow Rate
+
+The two parts of the borrow rate curve meet at the kink. The examples below use an **80% kink**, a **2% base rate**, a **10% multiplier**, and a **100% jump multiplier**. Compound V2 calculates rates per block. The example inputs and results are annualized.
+
+#### At or below the kink
+
+The regular multiplier applies to the full utilization rate.
+
+```math
+\mathtt{borrowRate} = \mathtt{baseRate} + \mathtt{multiplier} \times \mathtt{utilization}
+```
+
+At **60% utilization**, the borrow rate is **8%**.
+
+```math
+2\% + 10\% \times 0.60 = 2\% + 6\% = \mathbf{8\%}
+```
+
+#### Above the kink
+
+Start with the borrow rate at the kink, then apply the jump multiplier to the utilization above it.
+
+```math
+\begin{aligned}
+\mathtt{borrowRate} &= \mathtt{baseRate} + \mathtt{multiplier} \times \mathtt{kink} \\
+&\quad + \mathtt{jumpMultiplier} \times (\mathtt{utilization} - \mathtt{kink})
+\end{aligned}
+```
+
+The rate at the kink is 10%. At **90% utilization**, the jump multiplier adds 10 percentage points, bringing the borrow rate to **20%**.
+
+```math
+\begin{aligned}
+\mathtt{borrowRate} &= 2\% + 10\% \times 0.80 + 100\% \times (0.90 - 0.80) \\
+&= 10\% + 10\% = \mathbf{20\%}
+\end{aligned}
+```
+
+### Supply Rate
+
+The borrowed portion of the pool earns interest. The reserve factor determines how much of that interest goes to the protocol, and suppliers receive the rest.
+
+```math
+\mathtt{supplyRate} = \mathtt{borrowRate} \times (1 - \mathtt{reserveFactor}) \times \mathtt{utilizationRate}
+```
+
+At **80% utilization** with a **10% reserve factor**, the supply rate is **72% of the borrow rate**.
+
+```math
+\mathtt{supplyRate} = \mathtt{borrowRate} \times 0.90 \times 0.80 = \mathtt{borrowRate} \times 0.72
+```
+
+### Rates by Utilization
+
+![Annualized borrow and supply rates from 0% to 100% utilization. The borrow rate stays above the supply rate, and both rise more steeply after the 80% kink.](../images/utilization-rates.svg)
+
+The graph uses the borrow-rate parameters above and a 10% reserve factor. At the 80% kink, the borrow rate is **10%** and the supply rate is **7.2%**.
