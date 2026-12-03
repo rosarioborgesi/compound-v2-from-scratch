@@ -2,6 +2,8 @@
 
 ## Exchange rate
 
+The exchange rate answers the question: how much underlying does 1 cToken represent right now?
+
 When you supply 1,000 DAI to Compound, you do not get an IOU for 1,000 DAI. You get cDAI tokens. These cToken shares represent your proportional claim on the pool, exactly like Uniswap V2 LP tokens represent your share of a liquidity pool.
 
 For a market with cTokens in circulation, the exchange rate gives the amount of underlying asset per cToken.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.35;
 
-import {InterestRateModel} from "./InterestRateModel.sol";
+import {IInterestRateModel} from "./interfaces/IInterestRateModel.sol";
 
 /// @title JumpRateModel — Piecewise linear interest rate model with a kink
 /// @notice Below the kink, rates increase gently. Above the kink, rates spike to incentivize
@@ -11,7 +11,7 @@ import {InterestRateModel} from "./InterestRateModel.sol";
 ///      - Below kink: borrowing is cheap, utilization is healthy
 ///      - Above kink: borrowing is expensive, pushing utilization back down
 ///      - At 100%: rates are extremely high, nobody can withdraw (emergency)
-contract JumpRateModel is InterestRateModel {
+contract JumpRateModel is IInterestRateModel {
     uint256 private constant BASE = 1e18;
 
     /// @notice The approximate number of blocks per year (assuming ~12s block time)
