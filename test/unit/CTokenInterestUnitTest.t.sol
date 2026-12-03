@@ -106,33 +106,32 @@ contract CTokenInterestUnitTest is Test {
 
         // interest = amount borrowed × rate per block × number of blocks
         //          = 500 x 0.000002 × 100
-        //          = 0.1 tokens 
+        //          = 0.1 tokens
 
         // New Total Borrows = old total borrows + interest added
-        //                   = 500 + 0.1 
+        //                   = 500 + 0.1
         //                   = 500.1 tokens
         assertEq(market.totalBorrows(), 500.1e18); // 500.1 -> The full 0.1 is added to what borrowers owe.
-        
+
         // Interest added to reserves = interest earned × reserve factor
         //                            = 0.1 × 0.2 (20%)
         //                            = 0.02 token
 
-        // New total reserves = old total reserves + interest added to reserves 
-        //                    = 5 + 0.02 
+        // New total reserves = old total reserves + interest added to reserves
+        //                    = 5 + 0.02
         //                    = 5.02 tokens
         assertEq(market.totalReserves(), 5.02e18); // 5.02 -> The reserve factor allocates 20% of the 0.1 to reserves.
-        
+
         // Increase in borrow index = old borrow index × rate per block × number of blocks
         //                          = 1.2 × 0.000002 × 100
         //                          = 0.00024
-        
+
         // New borrow index = old borrow index + increase
         //                  = 1.2 + 0.00024
         //                  = 1.20024
         assertEq(market.borrowIndex(), 1.20024e18); // 1.20024 -> The existing index of 1.2 grows by the same 0.02%
         assertEq(market.accrualBlockNumber(), 1_000); // 1,000 -> 	The market records the block it has accrued through.
     }
-
 
     ////////////////////////////////////////////////
     //         borrowBalanceStoredInternal        //

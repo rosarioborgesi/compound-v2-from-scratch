@@ -19,10 +19,9 @@ import {CTokenStorage} from "./CTokenStorage.sol";
 ///      It uses simple interest per block (not compound interest). The compounding
 ///      effect comes from frequent calls.
 abstract contract CTokenInterest is CTokenStorage {
-
     /// @notice Get the current amount of underlying tokens held by this contract.
     /// @dev Must be overridden by CErc20 (uses balanceOf) or CEther (uses address.balance).
-    function getCashPrior() internal virtual view returns (uint256);
+    function getCashPrior() internal view virtual returns (uint256);
 
     /// @notice Calculate the exchange rate from cToken to underlying.
     /// @dev When totalSupply is 0, returns the initial exchange rate.
@@ -35,17 +34,16 @@ abstract contract CTokenInterest is CTokenStorage {
     /// @return The exchange rate as a mantissa (scaled by 1e18)
     function exchangeRateStoredInternal() internal view returns (uint256) {
         uint256 _totalSupply = totalSupply;
-        if(_totalSupply == 0) {
+        if (_totalSupply == 0) {
             // If there are no tokens minted:
             // exchangeRate = initialExchangeRate
             return initialExchangeRateMantissa;
-        }
-        else {
-        // exchangeRate = (totalCash + totalBorrows - totalReserves) / totalSupply
-        uint256 totalCash = getCashPrior();
-        uint256 cashPlusBorrowsMinusReserves = totalCash + totalBorrows - totalReserves;
-        uint256 exchangeRate = (cashPlusBorrowsMinusReserves * expScale) / _totalSupply;
-        return exchangeRate;
+        } else {
+            // exchangeRate = (totalCash + totalBorrows - totalReserves) / totalSupply
+            uint256 totalCash = getCashPrior();
+            uint256 cashPlusBorrowsMinusReserves = totalCash + totalBorrows - totalReserves;
+            uint256 exchangeRate = (cashPlusBorrowsMinusReserves * expScale) / _totalSupply;
+            return exchangeRate;
         }
     }
 
@@ -61,7 +59,7 @@ abstract contract CTokenInterest is CTokenStorage {
         uint256 currentBlockNumber = block.number;
         uint256 accrualBlockNumberPrior = accrualBlockNumber;
         // If already accrued this block return 0
-        if(accrualBlockNumberPrior == currentBlockNumber) {
+        if (accrualBlockNumberPrior == currentBlockNumber) {
             return 0;
         }
 
@@ -86,21 +84,18 @@ abstract contract CTokenInterest is CTokenStorage {
          *  totalReserves = interestAccumulated * reserveFactor + totalReserves
          *  borrowIndex = simpleInterestFactor * borrowIndex + borrowIndex
          */
-        
+
         Exp memory simpleInterestFactor = mul_(Exp({mantissa: borrowRateMantissa}), blockDelta);
         uint256 interestAccumulated = mul_ScalarTruncate(simpleInterestFactor, borrowsPrior);
 
         // Update state
         totalBorrows = borrowsPrior + interestAccumulated;
-        totalReserves = mul_ScalarTruncateAddUInt(
-            Exp({mantissa: reserveFactorMantissa}), interestAccumulated, reservesPrior
-        );
-        borrowIndex = mul_ScalarTruncateAddUInt(
-            simpleInterestFactor, borrowIndexPrior, borrowIndexPrior
-        );
-        
+        totalReserves =
+            mul_ScalarTruncateAddUInt(Exp({mantissa: reserveFactorMantissa}), interestAccumulated, reservesPrior);
+        borrowIndex = mul_ScalarTruncateAddUInt(simpleInterestFactor, borrowIndexPrior, borrowIndexPrior);
+
         accrualBlockNumber = currentBlockNumber;
-        
+
         emit AccrueInterest(cashPrior, interestAccumulated, borrowIndex, totalBorrows);
 
         return 0; // NO ERROR
@@ -114,12 +109,12 @@ abstract contract CTokenInterest is CTokenStorage {
         // Read the BorrowSnapshot for this account
         BorrowSnapshot memory borrowSnapshot = accountBorrows[account];
         // If principal is 0, return 0
-        if(borrowSnapshot.principal == 0){
+        if (borrowSnapshot.principal == 0) {
             return 0;
         }
         // Calculate new borrow balance using the interest index:
         // recentBorrowBalance = borrower.borrowBalance * market.borrowIndex / borrower.borrowIndex
-        return borrowSnapshot.principal * borrowIndex / borrowSnapshot.interestIndex; 
+        return borrowSnapshot.principal * borrowIndex / borrowSnapshot.interestIndex;
     }
 
     /// @notice Get the account's cToken balance, borrow balance, and exchange rate.

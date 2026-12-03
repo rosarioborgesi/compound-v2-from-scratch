@@ -71,7 +71,12 @@ contract JumpRateModel is IInterestRateModel {
     ///      Suppliers earn less than borrowers pay because:
     ///      1. Only borrowed capital generates interest (utilization < 100%)
     ///      2. The protocol takes a cut (reserveFactor)
-    function getSupplyRate(uint256 cash, uint256 borrows, uint256 reserves, uint256 reserveFactorMantissa) override external view returns (uint256) {
+    function getSupplyRate(uint256 cash, uint256 borrows, uint256 reserves, uint256 reserveFactorMantissa)
+        external
+        view
+        override
+        returns (uint256)
+    {
         uint256 oneMinusReserveFactor = BASE - reserveFactorMantissa;
         uint256 borrowRate = getBorrowRate(cash, borrows, reserves);
         uint256 rateToPool = (borrowRate * oneMinusReserveFactor) / BASE;

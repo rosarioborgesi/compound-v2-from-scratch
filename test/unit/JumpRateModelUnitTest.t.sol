@@ -29,7 +29,7 @@ contract JumpRateModelUnitTest is Test {
 
     ///////////////////////////////////////
     //            getBorrowRate          //
-    ///////////////////////////////////////    
+    ///////////////////////////////////////
     function test_GetBorrowRateBelowKink() public view {
         uint256 cash = 26e18;
         uint256 borrows = 75e18;
@@ -63,7 +63,7 @@ contract JumpRateModelUnitTest is Test {
 
     ///////////////////////////////////////
     //            getSupplyRate          //
-    ///////////////////////////////////////  
+    ///////////////////////////////////////
     function test_GetSupplyRateAppliesReserveFactorAndUtilization() public view {
         uint256 cash = 11e18;
         uint256 borrows = 90e18;
