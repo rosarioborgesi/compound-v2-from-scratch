@@ -55,7 +55,7 @@ abstract contract CTokenMint is CTokenInterest {
         uint256 actualMintAmount = doTransferIn(minter, mintAmount);
 
         // We get the current exchange rate and calculate the number of cTokens to be minted:
-        //  mintTokens = actualMintAmount / exchangeRate
+        //  Ctokens = underlying / exchangeRate
 
         uint256 mintTokens = div_(actualMintAmount, exchangeRate);
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.35;
 
-/// @title IComptroller — Minimal interface for CToken to call the Comptroller
-/// @dev The full Comptroller is built in sections 9-11. This interface lets CToken compile.
+// TODO needs to be compared with the original compound-protocol/contracts/ComptrollerInterface.sol
+/// @title IComptroller — Interface for CToken to call the Comptroller
 interface IComptroller {
     function mintAllowed(address cToken, address minter, uint256 mintAmount) external returns (uint256);
     function redeemAllowed(address cToken, address redeemer, uint256 redeemTokens) external returns (uint256);
@@ -31,4 +31,6 @@ interface IComptroller {
         external
         view
         returns (uint256, uint256);
+
+    function redeemVerify(address cToken, address redeemer, uint256 redeemAmount, uint256 redeemTokens) external;
 }

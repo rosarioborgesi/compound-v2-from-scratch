@@ -3,7 +3,6 @@ pragma solidity 0.8.35;
 
 import {Test} from "forge-std/Test.sol";
 import {CTokenInterest} from "../../src/CTokenInterest.sol";
-import {CTokenStorage} from "../../src/CTokenStorage.sol";
 import {IInterestRateModel} from "../../src/interfaces/IInterestRateModel.sol";
 
 contract CTokenInterestHarness is CTokenInterest {
