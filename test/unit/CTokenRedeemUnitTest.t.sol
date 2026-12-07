@@ -74,23 +74,21 @@ contract CTokenRedeemUnitTest is Test {
         );
     }
 
-
     ///////////////////////////////////
     //         redeemInternal        //
     ///////////////////////////////////
-    // Checks that redeeming 10 cTokens burns exactly 10 cTokens 
+    // Checks that redeeming 10 cTokens burns exactly 10 cTokens
     // and pays out 20.3 underlying tokens at the exchange rate after interest accrues
     // The input is the cTokens
     function test_RedeemInternalBurnsSpecifiedCTokens() public {
+        // The harness starts with 100 underlying in cash,
+        // - 100 underlying in outstanding borrows,
+        // - zero reserves,
+        // - 100 cTokens, all held by the redeemer.
 
-        // The harness starts with 100 underlying in cash, 
-        // - 100 underlying in outstanding borrows, 
-        // - zero reserves, 
-        // - 100 cTokens, all held by the redeemer. 
-        
-        // vm.roll advances the block number by 10,000. 
-        // At the mocked borrow rate of 0.000004 per block, 
-        // accrual adds 4 underlying to borrows and allocates 1 underlying to reserves. 
+        // vm.roll advances the block number by 10,000.
+        // At the mocked borrow rate of 0.000004 per block,
+        // accrual adds 4 underlying to borrows and allocates 1 underlying to reserves.
         //The exchange rate rises from 2.00 to (100 + 104 − 1) / 100 = 2.03 underlying per cToken.
 
         uint256 redeemTokens = 10e18;
@@ -111,9 +109,9 @@ contract CTokenRedeemUnitTest is Test {
 
         vm.prank(redeemer);
         // We want to redeem 10 cTokens for underlying
-        
+
         // underlying = cTokens x exchange rate
-        //            = 10 x 2.03 
+        //            = 10 x 2.03
         //            = 20.3
         market.redeemInternalForTest(redeemTokens);
 
@@ -129,14 +127,13 @@ contract CTokenRedeemUnitTest is Test {
     /////////////////////////////////////////////
     //         redeemUnderlyingInternal        //
     ////////////////////////////////////////////
-
     // checks that the redeemer receives exactly 20.3 underlying tokens and burns the 10 cTokens needed to pay for them.
     // The input is the underlying tokens
     function test_RedeemUnderlyingInternalPaysSpecifiedUnderlying() public {
-        // The setup advances 10,000 blocks. 
-        // When redemption accrues interest, outstanding borrows rise from 100 to 104 and 
-        // reserves rise from 0 to 1. 
-        // With 100 underlying in cash and 100 cTokens outstanding, 
+        // The setup advances 10,000 blocks.
+        // When redemption accrues interest, outstanding borrows rise from 100 to 104 and
+        // reserves rise from 0 to 1.
+        // With 100 underlying in cash and 100 cTokens outstanding,
         // the exchange rate becomes (100 + 104 − 1) / 100 = 2.03.
 
         // The contract divides the requested payout by that rate to compute the burn: 20.3 / 2.03 = 10 cTokens.
@@ -145,9 +142,9 @@ contract CTokenRedeemUnitTest is Test {
         // 20.3 underlying / 2.03 underlying per cToken = 10 cTokens burned.
 
         uint256 redeemAmount = 20.3e18;
-        
+
         uint256 expectedRedeemTokens = 10e18;
-        // The test mocks the Comptroller to approve the 10-cToken redemption 
+        // The test mocks the Comptroller to approve the 10-cToken redemption
         // and let its verification hook return successfully
         vm.mockCall(
             comptroller,
@@ -164,7 +161,7 @@ contract CTokenRedeemUnitTest is Test {
         // We want to redeem 20.3 underlying tokens and burn 10 cToken
 
         // cTokens = underlying / exchange rate
-        //            = 20.3 / 2.03 
+        //            = 20.3 / 2.03
         //            = 10
         market.redeemUnderlyingInternalForTest(redeemAmount);
 

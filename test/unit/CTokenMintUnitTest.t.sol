@@ -56,7 +56,7 @@ contract CTokenMintUnitTest is Test {
         minter = makeAddr("minter");
         comptroller = makeAddr("comptroller");
     }
-    
+
     ///////////////////////////////////
     //            mintFresh          //
     ///////////////////////////////////
@@ -91,7 +91,7 @@ contract CTokenMintUnitTest is Test {
     //////////////////////////////////////
     //            mintInternal          //
     //////////////////////////////////////
-    // checks that mintInternal brings interest up to date 
+    // checks that mintInternal brings interest up to date
     // before calculating how many cTokens the depositor receives.
     function test_MintInternalAccruesInterestBeforePricingDeposit() public {
         // The market starts with
@@ -167,18 +167,18 @@ contract CTokenMintUnitTest is Test {
 
         // Exchange rate = underlying / cTokens
 
-        // The accrued exchange rate is (100 + 104 - 1) / 100 = 2.03, 
-        
+        // The accrued exchange rate is (100 + 104 - 1) / 100 = 2.03,
+
         // cTokens = underlying / Exchange rate
-        //         = 20.3 underlying / 2.03 
+        //         = 20.3 underlying / 2.03
         //         = 10 cTokens.
         uint256 expectedMintTokens = 10e18;
 
         // The harness receives the 20.3 underlying deposit, so cash goes from 100 to 120.3.
         assertEq(market.cashBalance(), initialCash + mintAmount); // 100 (initial) + 20.3 (deposited) = 120.3
-        
+
         // The market issues 10 new cTokens, so the total outstanding goes from 100 to 110
-        assertEq(market.totalSupply(), initialSupply + expectedMintTokens);// 100 + 10 = 110
+        assertEq(market.totalSupply(), initialSupply + expectedMintTokens); // 100 + 10 = 110
 
         // Minter started with 100 cTokens and then 10 new cTokens where credited to the same account so:
         assertEq(market.balanceOf(minter), initialSupply + expectedMintTokens); // 100 + 10 = 110
