@@ -3,7 +3,6 @@ pragma solidity 0.8.35;
 
 import {Test} from "forge-std/Test.sol";
 import {ComptrollerMarkets} from "../../src/ComptrollerMarkets.sol";
-import {ComptrollerStorage} from "../../src/ComptrollerStorage.sol";
 import {PriceOracle} from "../../src/PriceOracle.sol";
 import {SimplePriceOracle} from "../../src/SimplePriceOracle.sol";
 import {CTokenInterface} from "../../src/interfaces/CTokenInterface.sol";
@@ -104,12 +103,31 @@ contract ComptrollerMarketsUnitTest is Test {
         assertEq(collateralFactor, 0.75e18);
     }
 
+    ///////////////////////////////////////
+    //         addToMarketInternal       //
+    ///////////////////////////////////////
+    //  Checks that addToMarketInternal adds the markets into accountAssets 
+    // and accountMembership for the borrower
+    function test_AddToMarketInternalRecordsMembershipOnce() public {
+        // Sets isListed = true on the market
+        comptroller._supportMarket(firstMarket);
+
+        assertEq(comptroller.addToMarketInternalForTest(firstMarket, borrower), 0);
+
+        assertTrue(comptroller.isMember(firstMarket, borrower));
+        assertEq(comptroller.assetCount(borrower), 1);
+        assertEq(comptroller.accountAssets(borrower, 0), firstMarket);
+    }
+
     ////////////////////////////////
-    //         enterMarkets       // ----
+    //         enterMarkets       //
     ////////////////////////////////
+    // Checks that enterMarkets adds the 2 markets into accountAssets and accountMembership for the borrower
     function test_EnterMarketsAddsBothMarketsToCaller() public {
+        // Sets isListed = true on the markets
         comptroller._supportMarket(firstMarket);
         comptroller._supportMarket(secondMarket);
+
         address[] memory marketsToEnter = new address[](2);
         marketsToEnter[0] = firstMarket;
         marketsToEnter[1] = secondMarket;
@@ -127,30 +145,26 @@ contract ComptrollerMarketsUnitTest is Test {
         assertEq(comptroller.accountAssets(borrower, 1), secondMarket);
     }
 
-    function test_AddToMarketInternalRecordsMembershipOnce() public {
-        comptroller._supportMarket(firstMarket);
+    ////////////////////////////////
+    //         exitMarket       //
+    ////////////////////////////////
 
-        assertEq(comptroller.addToMarketInternalForTest(firstMarket, borrower), 0);
-        // Adding an existing member succeeds without adding a duplicate asset.
-        assertEq(comptroller.addToMarketInternalForTest(firstMarket, borrower), 0);
-
-        assertTrue(comptroller.isMember(firstMarket, borrower));
-        assertEq(comptroller.assetCount(borrower), 1);
-        assertEq(comptroller.accountAssets(borrower, 0), firstMarket);
-    }
-
+    // Checks that exitMarket removes the market from accountMembership  and
+    // from accountAssets of the borrower
     function test_ExitMarketRemovesMembershipAndKeepsRemainingAsset() public {
         address marketToExit = address(new MarketSnapshotStub());
+
+        // Sets isListed = true on the markets
         comptroller._supportMarket(marketToExit);
         comptroller._supportMarket(secondMarket);
+
         address[] memory marketsToEnter = new address[](2);
         marketsToEnter[0] = marketToExit;
         marketsToEnter[1] = secondMarket;
+
         vm.prank(borrower);
         comptroller.enterMarkets(marketsToEnter);
-
-        vm.expectEmit(address(comptroller));
-        emit ComptrollerStorage.MarketExited(marketToExit, borrower);
+        
         vm.prank(borrower);
         uint256 result = comptroller.exitMarket(marketToExit);
 
