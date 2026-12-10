@@ -4,6 +4,16 @@
 
 The exchange rate answers the question: how much underlying does 1 cToken represent right now?
 
+```math
+\text{Exchange rate} = \frac{\text{Underlying tokens represented}}{\text{Number of cTokens}}
+```
+
+Suppose 100 cDAI represent 50 DAI.
+
+```math
+\frac{50\ \text{DAI}}{100\ \text{cDAI}} = 0.5\ \text{DAI per cDAI}
+```
+
 When you supply 1,000 DAI to Compound, you do not get an IOU for 1,000 DAI. You get cDAI tokens. These cToken shares represent your proportional claim on the pool, exactly like Uniswap V2 LP tokens represent your share of a liquidity pool.
 
 For a market with cTokens in circulation, the exchange rate gives the amount of underlying asset per cToken.
@@ -64,7 +74,17 @@ The pool now has 100 USDC in cash and 900 USDC on loan, so utilization is 90%. S
 
 ### Borrow Interest Accrual
 
-Interest accrues lazily. The protocol does not update every borrower's balance every block. Instead, it maintains a global `borrowIndex` that grows each time `accrueInterest()` is called. Each borrower stores a snapshot of the `borrowIndex` from their last interaction. The protocol uses that snapshot to compute their current balance on demand.
+Interest accrues lazily. The protocol does not update every borrower's balance every block. Instead, it maintains a global `borrowIndex` that grows each time `accrueInterest()` is called. Each borrower stores a snapshot of the `borrowIndex` from their last interaction. 
+
+```solidty
+struct BorrowSnapshot {
+    uint256 principal;      // Borrow balance at last interaction
+    uint256 interestIndex;  // borrowIndex at last interaction
+}
+```
+
+
+The protocol uses that snapshot to compute their current balance on demand.
 
 ```math
 \mathtt{currentBorrow} = \mathtt{snapshot.principal} \times \frac{\mathtt{currentBorrowIndex}}{\mathtt{snapshot.interestIndex}}
