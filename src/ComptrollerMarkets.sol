@@ -182,7 +182,16 @@ contract ComptrollerMarkets is ComptrollerStorage {
         return 0;
     }
 
-    /// @dev Placeholder for liquidity calculation. Overridden in section 10.
+    /// @notice Calculate an account's liquidity or shortfall after an optional redemption, borrow, or both.
+    /// @dev The base implementation always reverts. ComptrollerLiquidity overrides this hook.
+    /// @param account The account whose liquidity is being calculated.
+    /// @param cTokenModify The cToken market to modify if the account has entered it.
+    ///                     Pass address(0) to calculate current liquidity.
+    /// @param redeemTokens The hypothetical redemption amount, in units of the market's cToken.
+    /// @param borrowAmount The hypothetical additional borrow amount, in units of the market's underlying asset.
+    /// @return The error code, which is zero on success.
+    /// @return The liquidity, or excess of adjusted collateral value over debt, if positive. Otherwise zero.
+    /// @return The shortfall, or excess of debt over adjusted collateral value, if positive. Otherwise zero.
     function _getHypotheticalAccountLiquidityInternal(
         address account,
         address cTokenModify,
