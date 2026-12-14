@@ -36,6 +36,14 @@ contract MarketSnapshotStub is CTokenInterface {
         // Successful snapshot with 10 cTokens, zero debt, and a 1:1 exchange rate.
         return (0, 10e18, 0, 1e18);
     }
+
+    function accrueInterest() external pure override returns (uint256) {
+        revert("MarketSnapshotStub: unexpected accrueInterest");
+    }
+
+    function seize(address, address, uint256) external pure override returns (uint256) {
+        revert("MarketSnapshotStub: unexpected seize");
+    }
 }
 
 contract ComptrollerMarketsUnitTest is Test {
