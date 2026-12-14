@@ -126,7 +126,7 @@ contract CTokenRedeemUnitTest is Test {
 
     /////////////////////////////////////////////
     //         redeemUnderlyingInternal        //
-    ////////////////////////////////////////////
+    /////////////////////////////////////////////
     // checks that the redeemer receives exactly 20.3 underlying tokens and burns the 10 cTokens needed to pay for them.
     // The input is the underlying tokens
     function test_RedeemUnderlyingInternalPaysSpecifiedUnderlying() public {

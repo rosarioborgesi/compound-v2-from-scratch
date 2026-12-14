@@ -97,22 +97,26 @@ contract CTokenInterestUnitTest is Test {
 
         assertEq(market.accrueInterest(), 0); // No error
 
-        // Rate per block = 0.0002 % = 0.000002
+        // Borrow rate per block = 0.0002% = 0.000002
 
-        // block elapsed = current block − last accrual block
-        //               = 1,000 − 900
-        //               = 100
+        // Blocks elapsed = current block − last accrual block
+        //                = 1,000 − 900
+        //                = 100
 
-        // interest = amount borrowed × rate per block × number of blocks
-        //          = 500 x 0.000002 × 100
-        //          = 0.1 tokens
+        // Simple interest factor = borrow rate per block × blocks elapsed
+        //                        = 0.000002 × 100
+        //                        = 0.0002 (0.02%)
 
-        // New Total Borrows = old total borrows + interest added
+        // Interest accumulated = prior total borrows × simple interest factor
+        //                      = 500 × 0.0002
+        //                      = 0.1 tokens
+
+        // New total borrows = prior total borrows + interest accumulated
         //                   = 500 + 0.1
         //                   = 500.1 tokens
         assertEq(market.totalBorrows(), 500.1e18); // 500.1 -> The full 0.1 is added to what borrowers owe.
 
-        // Interest added to reserves = interest earned × reserve factor
+        // Interest added to reserves = interest accumulated × reserve factor
         //                            = 0.1 × 0.2 (20%)
         //                            = 0.02 token
 
@@ -121,8 +125,8 @@ contract CTokenInterestUnitTest is Test {
         //                    = 5.02 tokens
         assertEq(market.totalReserves(), 5.02e18); // 5.02 -> The reserve factor allocates 20% of the 0.1 to reserves.
 
-        // Increase in borrow index = old borrow index × rate per block × number of blocks
-        //                          = 1.2 × 0.000002 × 100
+        // Increase in borrow index = prior borrow index × simple interest factor
+        //                          = 1.2 × 0.0002
         //                          = 0.00024
 
         // New borrow index = old borrow index + increase
