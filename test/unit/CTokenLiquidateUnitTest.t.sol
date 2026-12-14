@@ -92,12 +92,13 @@ contract CTokenLiquidateUnitTest is Test {
         vm.roll(liquidationBlock);
 
         uint256 repayAmount = 20e18;
-        // Accrual brings the exchange rate to 2. With an 8% incentive, 20 underlying yields 10.8 cTokens.
+        // With an 8% incentive, repaying 20 underlying yields collateral worth 21.6 underlying. (20 × 1.08 = 21.6)
+        // At the accrued exchange rate of 2 underlying per cToken, 21.6 / 2 = 10.8 cTokens are seized.
         uint256 seizeTokens = 10.8e18;
 
         _mockLiquidationComptrollerCalls(repayAmount, seizeTokens);
 
-        // The liquidator is repayng 20 units of debt
+        // The liquidator repays 20 underlying tokens.
         vm.prank(liquidator);
         market.liquidateBorrowInternalForTest(borrower, repayAmount, CTokenInterface(marketAddress));
 
@@ -120,7 +121,8 @@ contract CTokenLiquidateUnitTest is Test {
         // The liquidator paid 20 underlying tokens from a starting balance of 30,
         // so he ended up with 10 tokens
         assertEq(market.underlyingBalanceOf(liquidator), 10e18);
-        // The borrower started with 100 cTokens and lost the 10.8
+
+        // The borrower started with 100 cTokens and lost the 10.8 cTokens
         assertEq(borrowerCollateral, 89.2e18);
 
         // The seized collateral is 10.8 cTokens
