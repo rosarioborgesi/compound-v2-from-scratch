@@ -17,7 +17,7 @@ import {CTokenInterest} from "./CTokenInterest.sol";
 ///      exchange rate replaces Uniswap's two-token reserve ratio.
 abstract contract CTokenMint is CTokenInterest {
     /// @notice Sender supplies underlying tokens and receives cTokens.
-    /// @dev Called by CErc20.mint() after transferring tokens in.
+    /// @dev Called by CErc20.mint().
     ///      The actual mint logic is in mintFresh().
     /// @param mintAmount The amount of underlying to supply
     function mintInternal(uint256 mintAmount) internal {

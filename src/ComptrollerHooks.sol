@@ -5,6 +5,7 @@ import {ComptrollerLiquidity} from "./ComptrollerLiquidity.sol";
 import {CTokenInterface} from "./interfaces/CTokenInterface.sol";
 
 // Part of the original contract compound-protcol/contracts/Comptroller.sol
+// Handles market listing and collateral rules
 /// @title ComptrollerHooks — Policy enforcement hooks called by CToken
 /// @notice Every CToken function (mint, redeem, borrow, repay, liquidate, transfer, seize)
 ///         calls the Comptroller BEFORE executing. These hooks are the Comptroller's way
