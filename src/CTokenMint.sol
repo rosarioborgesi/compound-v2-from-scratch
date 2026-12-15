@@ -16,19 +16,12 @@ import {CTokenInterest} from "./CTokenInterest.sol";
 ///      Key difference: Compound only requires ONE token (the underlying), and the
 ///      exchange rate replaces Uniswap's two-token reserve ratio.
 abstract contract CTokenMint is CTokenInterest {
-    /// @dev Prevents a contract from calling itself, directly or indirectly.
-    modifier nonReentrant() {
-        require(_notEntered, "re-entered");
-        _notEntered = false;
-        _;
-        _notEntered = true; // get a gas-refund post-Istanbul
-    }
 
     /// @notice Sender supplies underlying tokens and receives cTokens.
     /// @dev Called by CErc20.mint() after transferring tokens in.
     ///      The actual mint logic is in mintFresh().
     /// @param mintAmount The amount of underlying to supply
-    function mintInternal(uint256 mintAmount) internal nonReentrant {
+    function mintInternal(uint256 mintAmount) internal {
         // Call accrueInterest() to bring state up to current block
         accrueInterest();
         mintFresh(msg.sender, mintAmount);
@@ -50,8 +43,6 @@ abstract contract CTokenMint is CTokenInterest {
 
         Exp memory exchangeRate = Exp({mantissa: exchangeRateStoredInternal()});
 
-        // Set actualMintAmount = mintAmount
-        // (CErc20 handles fee-on-transfer tokens; here we assume 1:1)
         uint256 actualMintAmount = doTransferIn(minter, mintAmount);
 
         // We get the current exchange rate and calculate the number of cTokens to be minted:
