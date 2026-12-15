@@ -16,7 +16,6 @@ import {CTokenInterest} from "./CTokenInterest.sol";
 ///      Key difference: Compound only requires ONE token (the underlying), and the
 ///      exchange rate replaces Uniswap's two-token reserve ratio.
 abstract contract CTokenMint is CTokenInterest {
-
     /// @notice Sender supplies underlying tokens and receives cTokens.
     /// @dev Called by CErc20.mint() after transferring tokens in.
     ///      The actual mint logic is in mintFresh().

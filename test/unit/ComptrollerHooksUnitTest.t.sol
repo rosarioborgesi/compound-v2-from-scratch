@@ -60,8 +60,8 @@ contract ComptrollerHooksUnitTest is Test {
     // redeemAllowed rejects a withdrawal that would make a healthy position undercollateralized.
     function test_RedeemAllowedRevertsWhenRedemptionCreatesShortfall() public {
         // 1. Set up the position
-        // The helper has the redeemer enter the market and mocks a balance of 100 cTokens and 40 units of debt. 
-        // At a 1:1 exchange rate, an oracle price of 1, and a 50% collateral factor, 
+        // The helper has the redeemer enter the market and mocks a balance of 100 cTokens and 40 units of debt.
+        // At a 1:1 exchange rate, an oracle price of 1, and a 50% collateral factor,
         // those cTokens provide 50 units of adjusted collateral.
         _enterMarketWithPosition(cToken, redeemer, 40e18);
 
@@ -71,7 +71,7 @@ contract ComptrollerHooksUnitTest is Test {
         assertEq(liquidity, 10e18);
 
         // 3. Check the proposed redemption.
-        // Redeeming 30 cTokens would remove 30 × 50% = 15 units of adjusted collateral. 
+        // Redeeming 30 cTokens would remove 30 × 50% = 15 units of adjusted collateral.
         // That leaves 35 against 40 of debt, creating a shortfall of 5.
         vm.expectRevert("Comptroller: insufficient liquidity after redeem");
         vm.prank(cToken);
@@ -102,7 +102,7 @@ contract ComptrollerHooksUnitTest is Test {
         assertEq(liquidity, 10e18);
         assertEq(shortfall, 0);
 
-        // Borrowing 15 more units of debt raises the debt to 55 against 50 of adjusted collateral, 
+        // Borrowing 15 more units of debt raises the debt to 55 against 50 of adjusted collateral,
         // creating a shortfall of 5
         vm.expectRevert("Comptroller: insufficient collateral for borrow");
         vm.prank(cToken);
@@ -110,7 +110,7 @@ contract ComptrollerHooksUnitTest is Test {
     }
 
     function test_BorrowAllowedReturnsZeroWhenBorrowLeavesSufficientCollateral() public {
-       // Creates a position with 50 adjusted collateral and 40 debt -> liquidity = 10
+        // Creates a position with 50 adjusted collateral and 40 debt -> liquidity = 10
         _enterMarketWithPosition(cToken, borrower, 40e18);
 
         // Borrowing 5 raises the debt to 45 against 50 of adjusted collateral -> no shortfall
@@ -145,7 +145,7 @@ contract ComptrollerHooksUnitTest is Test {
         comptroller.liquidateBorrowAllowed(cToken, cToken, liquidator, borrower, 20e18);
     }
 
-    // checks that the Comptroller approves a liquidation when the borrower has a shortfall 
+    // checks that the Comptroller approves a liquidation when the borrower has a shortfall
     // and the proposed repayment is exactly the maximum allowed.
     function test_LiquidateBorrowAllowedReturnsZeroForShortfallAtCloseFactorLimit() public {
         // With 60 units of debt and 50 of adjusted collateral, the borrower has a shortfall of 10.
@@ -153,7 +153,7 @@ contract ComptrollerHooksUnitTest is Test {
 
         comptroller._setCloseFactor(0.5e18);
 
-        // The test sets the close factor to 50%. 
+        // The test sets the close factor to 50%.
         // Applied to 60 units of debt, that allows the liquidator to repay up to 30 units.
         vm.prank(cToken);
         assertEq(comptroller.liquidateBorrowAllowed(cToken, cToken, liquidator, borrower, 30e18), 0);
@@ -216,7 +216,7 @@ contract ComptrollerHooksUnitTest is Test {
     // Creates a position with 100 cTokens, 50 units of adjusted collateral, and borrowBalance debt.
     function _enterMarketWithPosition(address market, address account, uint256 borrowBalance) private {
         oracle.setUnderlyingPrice(market, 1e18); // The market price is $1
-        
+
         comptroller._supportMarket(market);
         comptroller._setCollateralFactor(market, 0.5e18); // 50 %
 

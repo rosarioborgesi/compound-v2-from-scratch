@@ -38,7 +38,7 @@ contract ComptrollerLiquidityUnitTest is Test {
         oracle.setUnderlyingPrice(firstMarket, 3e18);
         comptroller._supportMarket(firstMarket);
         comptroller._setCollateralFactor(firstMarket, 0.5e18);
-        
+
         // getAccountSnapshot returns errorCode, cTokenBalance, borrowBalance, exchangeRate
 
         vm.mockCall(
@@ -84,7 +84,7 @@ contract ComptrollerLiquidityUnitTest is Test {
     function test_GetAccountLiquiditySumsCollateralAndDebtAcrossEnteredMarkets() public view {
         (uint256 errorCode, uint256 liquidity, uint256 shortfall) = comptroller.getAccountLiquidity(borrower);
 
-        // available liquidity = sum adjusted collateral - sum existing debt 
+        // available liquidity = sum adjusted collateral - sum existing debt
         // $300 + $80 - $30 - $200 = $150 -> the user starts with excess collateral
         assertEq(errorCode, 0);
         assertEq(liquidity, 150e18);

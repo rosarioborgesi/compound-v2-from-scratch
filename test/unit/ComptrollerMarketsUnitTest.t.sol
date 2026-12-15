@@ -95,7 +95,7 @@ contract ComptrollerMarketsUnitTest is Test {
         assertTrue(isListed);
         assertEq(collateralFactor, 0);
     }
-    
+
     ////////////////////////////////////////
     //         _setCollateralFactor       //
     ////////////////////////////////////////
@@ -104,7 +104,7 @@ contract ComptrollerMarketsUnitTest is Test {
         oracle.setUnderlyingPrice(firstMarket, 2e18);
         comptroller._setOracle(oracle);
         comptroller._supportMarket(firstMarket);
-        
+
         comptroller._setCollateralFactor(firstMarket, 0.75e18);
 
         (, uint256 collateralFactor) = comptroller.markets(firstMarket);
@@ -114,7 +114,7 @@ contract ComptrollerMarketsUnitTest is Test {
     ///////////////////////////////////////
     //         addToMarketInternal       //
     ///////////////////////////////////////
-    //  Checks that addToMarketInternal adds the markets into accountAssets 
+    //  Checks that addToMarketInternal adds the markets into accountAssets
     // and accountMembership for the borrower
     function test_AddToMarketInternalRecordsMembershipOnce() public {
         // Sets isListed = true on the market
@@ -139,7 +139,7 @@ contract ComptrollerMarketsUnitTest is Test {
         address[] memory marketsToEnter = new address[](2);
         marketsToEnter[0] = firstMarket;
         marketsToEnter[1] = secondMarket;
-        
+
         vm.prank(borrower);
         uint256[] memory results = comptroller.enterMarkets(marketsToEnter);
 
@@ -172,7 +172,7 @@ contract ComptrollerMarketsUnitTest is Test {
 
         vm.prank(borrower);
         comptroller.enterMarkets(marketsToEnter);
-        
+
         vm.prank(borrower);
         uint256 result = comptroller.exitMarket(marketToExit);
 

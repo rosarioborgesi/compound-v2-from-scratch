@@ -25,7 +25,6 @@ import {CTokenRedeem} from "./CTokenRedeem.sol";
 ///      via the borrowIndex, and the "share price" (exchange rate) grows as borrowers
 ///      pay interest.
 abstract contract CTokenBorrow is CTokenRedeem {
-
     /// @notice Borrow underlying tokens from the protocol
     /// @dev Entry point for borrowing. Calls accrueInterest first (ensures borrowIndex
     ///      is up to date), then delegates to borrowFresh for the actual logic.

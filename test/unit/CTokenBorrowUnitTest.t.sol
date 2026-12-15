@@ -56,15 +56,14 @@ contract CTokenBorrowUnitTest is Test {
         borrower = makeAddr("borrower");
         comptroller = makeAddr("comptroller");
         model = makeAddr("interestRateModel");
-        market =
-            new CTokenBorrowHarness(IComptroller(comptroller), IInterestRateModel(model), borrower);
+        market = new CTokenBorrowHarness(IComptroller(comptroller), IInterestRateModel(model), borrower);
     }
 
     ///////////////////////////////////
     //         borrowInternal        //
     ///////////////////////////////////
 
-    // checks that borrowInternal updates the borrower’s existing debt for interest 
+    // checks that borrowInternal updates the borrower’s existing debt for interest
     // before adding the new loan, then pays out the requested amount.
     function test_BorrowInternalAccruesInterestAndPaysBorrower() public {
         // Test Set Up
@@ -75,8 +74,8 @@ contract CTokenBorrowUnitTest is Test {
         uint256 borrowAmount = 10e18;
 
         // The mocked rate of 0.000004 per block gives 4% simple interest over 10,000 blocks.
-        // The borrower’s debt grows from 50 to 52, 
-        // market-wide debt grows from 100 to 104, 
+        // The borrower’s debt grows from 50 to 52,
+        // market-wide debt grows from 100 to 104,
         // and the borrow index rises to 1.04.
         uint256 borrowBlock = market.accrualBlockNumber() + 10_000;
         vm.roll(borrowBlock);

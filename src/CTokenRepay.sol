@@ -24,7 +24,6 @@ import {CTokenBorrow} from "./CTokenBorrow.sol";
 ///      is removeLiquidity, where LP tokens are burned to retrieve underlying tokens.
 ///      But in Compound, repaying doesn't give you anything back. It just reduces your debt.
 abstract contract CTokenRepay is CTokenBorrow {
-
     /// @notice Repay your own borrow
     /// @param repayAmount The amount of underlying to repay (use type(uint256).max for full repay)
     function repayBorrowInternal(uint256 repayAmount) internal {
@@ -65,11 +64,7 @@ abstract contract CTokenRepay is CTokenBorrow {
     /// @param borrower The account whose borrow is being repaid
     /// @param repayAmount The amount to repay (type(uint256).max = repay all)
     /// @return The actual amount repaid
-    function repayBorrowFresh(
-        address payer,
-        address borrower,
-        uint256 repayAmount
-    ) internal returns (uint256) {
+    function repayBorrowFresh(address payer, address borrower, uint256 repayAmount) internal returns (uint256) {
         // 1. Check with Comptroller
         uint256 allowed = comptroller.repayBorrowAllowed(address(this), payer, borrower, repayAmount);
         require(allowed == 0, "CToken: repay rejected by comptroller");

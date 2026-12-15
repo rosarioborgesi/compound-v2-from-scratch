@@ -35,56 +35,56 @@ abstract contract CTokenInterest is CTokenStorage {
     function exchangeRateStoredInternal() internal view returns (uint256) {
         uint256 _totalSupply = totalSupply;
         if (_totalSupply == 0) {
-            // If there are no tokens minted:
-            // exchangeRate = initialExchangeRate
+            // Before any deposits, use the initial exchange rate
             return initialExchangeRateMantissa;
         } else {
-            // exchangeRate = (totalCash + totalBorrows - totalReserves) / totalSupply
+            // totalCash + totalBorrows - totalReserves = total underlying value
             uint256 totalCash = getCashPrior();
             uint256 cashPlusBorrowsMinusReserves = totalCash + totalBorrows - totalReserves;
+            // Exchange rate = total value / total shares
             uint256 exchangeRate = (cashPlusBorrowsMinusReserves * expScale) / _totalSupply;
             return exchangeRate;
         }
     }
 
     /// @notice Accrue interest to the current block.
-    /// @dev Called at the START of every user-facing function (mint, redeem, borrow, repay, liquidate).
-    ///      Steps:
-    ///      1. Short-circuit if already accrued this block
-    ///      2. Get borrow rate from interest rate model
-    ///      3. Calculate simpleInterestFactor = borrowRate * blockDelta
-    ///      4. Calculate interestAccumulated = simpleInterestFactor * totalBorrows / expScale
-    ///      5. Update totalBorrows, totalReserves, borrowIndex, accrualBlockNumber
+    /// @dev This is called at the START of every user-facing function (mint, redeem,
+    ///      borrow, repay, liquidate). It calculates interest since the last accrual:
+    ///
+    ///      1. Get the borrow rate from the InterestRateModel
+    ///      2. Calculate blocks elapsed since last accrual
+    ///      3. simpleInterestFactor = borrowRate * blockDelta
+    ///      4. interestAccumulated = simpleInterestFactor * totalBorrows
+    ///      5. totalBorrows += interestAccumulated
+    ///      6. totalReserves += reserveFactor * interestAccumulated
+    ///      7. borrowIndex *= (1 + simpleInterestFactor)
+    ///
+    ///      The borrowIndex is the key to lazy per-user accounting. Instead of updating
+    ///      every borrower's balance every block, each borrower stores a snapshot of
+    ///      the borrowIndex when they last interacted. Their current balance is:
+    ///        currentBorrow = snapshot.principal * currentBorrowIndex / snapshot.interestIndex
     function accrueInterest() public virtual returns (uint256) {
         uint256 currentBlockNumber = block.number;
         uint256 accrualBlockNumberPrior = accrualBlockNumber;
-        // If already accrued this block return 0
+
+        // Short-circuit if already accrued this block
         if (accrualBlockNumberPrior == currentBlockNumber) {
             return 0;
         }
 
-        // Snapshot current state: cashPrior, borrowsPrior, reservesPrior, borrowIndexPrior
         uint256 cashPrior = getCashPrior();
         uint256 borrowsPrior = totalBorrows;
         uint256 reservesPrior = totalReserves;
         uint256 borrowIndexPrior = borrowIndex;
 
-        // Calculate the current borrow interest rate
+        // Get the current borrow rate from the interest rate model
         uint256 borrowRateMantissa = interestRateModel.getBorrowRate(cashPrior, borrowsPrior, reservesPrior);
-        require(borrowRateMantissa <= borrowRateMaxMantissa, "borrow rate is absurdly high");
 
-        // Calculate the number of blocks elapsed since the last accrual
+        // Calculate blocks elapsed
         uint256 blockDelta = currentBlockNumber - accrualBlockNumberPrior;
 
-        /*
-         * Calculate the interest accumulated into borrows and reserves and the new index:
-         *  simpleInterestFactor = borrowRate * blockDelta
-         *  interestAccumulated = simpleInterestFactor * totalBorrows
-         *  totalBorrows = interestAccumulated + totalBorrows
-         *  totalReserves = interestAccumulated * reserveFactor + totalReserves
-         *  borrowIndex = simpleInterestFactor * borrowIndex + borrowIndex
-         */
-
+        // Calculate interest accumulated: simpleInterestFactor * totalBorrows
+        // simpleInterestFactor = borrowRate * blockDelta
         Exp memory simpleInterestFactor = mul_(Exp({mantissa: borrowRateMantissa}), blockDelta);
         uint256 interestAccumulated = mul_ScalarTruncate(simpleInterestFactor, borrowsPrior);
 
@@ -98,7 +98,7 @@ abstract contract CTokenInterest is CTokenStorage {
 
         emit AccrueInterest(cashPrior, interestAccumulated, borrowIndex, totalBorrows);
 
-        return 0; // NO ERROR
+        return 0;
     }
 
     /// @notice Get a borrower's current borrow balance (including accrued interest).
@@ -106,9 +106,9 @@ abstract contract CTokenInterest is CTokenStorage {
     ///      currentBorrow = snapshot.principal * currentBorrowIndex / snapshot.interestIndex
     ///      If the borrower has never borrowed, returns 0.
     function borrowBalanceStoredInternal(address account) internal view returns (uint256) {
-        // Read the BorrowSnapshot for this account
-        BorrowSnapshot memory borrowSnapshot = accountBorrows[account];
-        // If principal is 0, return 0
+        BorrowSnapshot storage borrowSnapshot = accountBorrows[account];
+
+        // If they've never borrowed, principal is 0
         if (borrowSnapshot.principal == 0) {
             return 0;
         }
@@ -120,6 +120,12 @@ abstract contract CTokenInterest is CTokenStorage {
     /// @notice Get the account's cToken balance, borrow balance, and exchange rate.
     /// @dev Used by the Comptroller for liquidity calculations.
     function getAccountSnapshot(address account) external view returns (uint256, uint256, uint256, uint256) {
-        return (0, accountTokens[account], borrowBalanceStoredInternal(account), exchangeRateStoredInternal());
+        return
+            (
+                0, // no error
+                accountTokens[account],
+                borrowBalanceStoredInternal(account),
+                exchangeRateStoredInternal()
+            );
     }
 }

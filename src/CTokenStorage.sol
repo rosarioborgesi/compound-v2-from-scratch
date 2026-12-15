@@ -21,80 +21,65 @@ import {IComptroller} from "./interfaces/IComptroller.sol";
 ///      every block, each borrower's balance is computed on-demand as:
 ///        currentBorrow = snapshot.principal * currentBorrowIndex / snapshot.interestIndex
 contract CTokenStorage is ExponentialNoError {
-    /// @dev Guard variable for re-entrancy checks
+    /// @dev Guard against reentrancy
     bool internal _notEntered;
 
-    // ============ ERC-20 Metadata ============
-    /// @notice EIP-20 token name for this token
+    /// @notice ERC-20 metadata
     string public name;
-
-    /// @notice EIP-20 token symbol for this token
     string public symbol;
-
-    /// @notice EIP-20 token decimals for this token
     uint8 public decimals;
 
-    // ============ Admin & References ============
-    /// @notice Administrator for this contract
+    /// @notice Admin address (can set reserve factor, interest rate model)
     address public admin;
 
-    // @notice Contract which oversees inter-cToken operations
+    /// @notice The Comptroller that governs this market
     IComptroller public comptroller;
 
-    /// @notice Model which tells what the current interest rate should be
+    /// @notice The interest rate model for this market
     IInterestRateModel public interestRateModel;
 
-    // ============ Exchange Rate ============
-    // Initial exchange rate used when minting the first CTokens (used when totalSupply = 0)
+    /// @notice Initial exchange rate when totalSupply is 0 (typically 0.02e18 = 50 cTokens per underlying)
     uint256 internal initialExchangeRateMantissa;
 
-    // ============ Reserve Factor ============
-    /// @notice Fraction of interest currently set aside for reserves
+    /// @notice Fraction of interest set aside for reserves (e.g., 0.1e18 = 10%)
     uint256 public reserveFactorMantissa;
 
-    // ============ Market Accounting ============
-    /// @notice The last block when interest was accrued.
+    /// @notice Block number that interest was last accrued at
     uint256 public accrualBlockNumber;
 
-    /// @notice A cumulative interest multiplier. Starts at 1e18 and grows every time interest accrues.
+    /// @notice Cumulative interest multiplier. Starts at 1e18, grows every accrual.
+    /// @dev Used to compute individual borrow balances without iterating all borrowers.
     uint256 public borrowIndex;
 
-    /// @notice Total underlying tokens currently lent out. Grows as interest accrues.
+    /// @notice Total outstanding borrows (in underlying token units)
     uint256 public totalBorrows;
 
-    /// @notice Protocol's accumulated revenue from interest. This is the protocol's cut.
+    /// @notice Total reserves (protocol revenue, in underlying token units)
     uint256 public totalReserves;
 
-    /// @notice Total cTokens in existence. Changes when users mint (deposit) or redeem (withdraw).
+    /// @notice Total cTokens in existence
     uint256 public totalSupply;
 
-    // ============ Per-User State ============
-    // Official record of token balances for each account
+    /// @notice cToken balances per account
     mapping(address => uint256) internal accountTokens;
 
-    // Approved token transfer amounts on behalf of others
+    /// @notice ERC-20 transfer allowances
     mapping(address => mapping(address => uint256)) internal transferAllowances;
 
-    // ============ Borrow Snapshot ============
-    /// @notice Container for borrow balance information
-    ///  principal (uint256): borrow balance at time of last interaction
-    ///  interestIndex (uint256): borrowIndex at time of last interaction
+    /// @notice Per-user borrow state for lazy interest calculation
     struct BorrowSnapshot {
-        uint256 principal;
-        uint256 interestIndex;
+        uint256 principal; // Borrow balance at time of last interaction
+        uint256 interestIndex; // borrowIndex at time of last interaction
     }
 
-    // Mapping of account addresses to outstanding borrow balances
+    /// @notice Maps borrower address to their borrow snapshot
     mapping(address => BorrowSnapshot) internal accountBorrows;
 
-    // ============ Constants ============
-    /// @dev Maximum borrow rate of 0.0005% per block.
-    uint256 internal constant borrowRateMaxMantissa = 0.0005e16;
-
-    // @notice Share of seized collateral that is added to reserves
-    uint256 public constant protocolSeizeShareMantissa = 2.8e16; //(2.8%)
+    /// @notice Share of seized collateral that goes to protocol (2.8%)
+    uint256 public constant protocolSeizeShareMantissa = 2.8e16;
 
     // ============ Events ============
+
     event AccrueInterest(uint256 cashPrior, uint256 interestAccumulated, uint256 borrowIndex, uint256 totalBorrows);
     event Mint(address minter, uint256 mintAmount, uint256 mintTokens);
     event Redeem(address redeemer, uint256 redeemAmount, uint256 redeemTokens);

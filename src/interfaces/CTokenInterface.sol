@@ -16,7 +16,7 @@ interface CTokenInterface {
     function accrueInterest() external returns (uint256);
 
     function seize(address liquidator, address borrower, uint256 seizeTokens) external returns (uint256);
-    
+
     /* function transfer(address dst, uint amount) virtual external returns (bool);
     function transferFrom(address src, address dst, uint amount) virtual external returns (bool);
     function approve(address spender, uint amount) virtual external returns (bool);

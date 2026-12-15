@@ -14,7 +14,6 @@ import {CTokenMint} from "./CTokenMint.sol";
 ///      you can always burn LP tokens. In Compound, you might be blocked if those cTokens
 ///      are being used as collateral for a borrow.
 abstract contract CTokenRedeem is CTokenMint {
-
     /// @notice Redeem cTokens for underlying. Specify the cToken amount to burn.
     /// @param redeemTokens The number of cTokens to burn
     function redeemInternal(uint256 redeemTokens) internal {
@@ -40,14 +39,14 @@ abstract contract CTokenRedeem is CTokenMint {
     function redeemFresh(address redeemer, uint256 redeemTokensIn, uint256 redeemAmountIn) internal {
         require(redeemTokensIn == 0 || redeemAmountIn == 0, "CToken: one must be zero");
 
-        Exp memory exchangeRate = Exp({ mantissa: exchangeRateStoredInternal() });
+        Exp memory exchangeRate = Exp({mantissa: exchangeRateStoredInternal()});
 
         uint256 redeemTokens;
         uint256 redeemAmount;
 
         if (redeemTokensIn > 0) {
             // Redeem exact cTokens: calculate underlying
-             // Underlying to redeem = CTokens amount x exchange rate
+            // Underlying to redeem = CTokens amount x exchange rate
             redeemTokens = redeemTokensIn;
             redeemAmount = mul_ScalarTruncate(exchangeRate, redeemTokensIn);
         } else {

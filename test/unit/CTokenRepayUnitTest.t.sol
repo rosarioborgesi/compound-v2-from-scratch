@@ -93,8 +93,8 @@ contract CTokenRepayUnitTest is Test {
         vm.prank(borrower);
         // The borrower is both the payer and the account whose debt is reduced
 
-        // The market borrow index rises from 1e18 to 1.04e18, 
-        // so the borrower’s debt becomes 50 × 1.04 = 52 
+        // The market borrow index rises from 1e18 to 1.04e18,
+        // so the borrower’s debt becomes 50 × 1.04 = 52
         // and total market debt becomes 100 × 1.04 = 104
 
         // The borrower is transferring 10 underlying tokens to the market
@@ -116,7 +116,7 @@ contract CTokenRepayUnitTest is Test {
         // Borrower's underlying token balance = 60 - 10 = 50
         assertEq(market.underlyingBalanceOf(borrower), 50e18);
     }
- 
+
     //////////////////////////////////////////////
     //         repayBorrowBehalfInternal        //
     //////////////////////////////////////////////
@@ -133,8 +133,8 @@ contract CTokenRepayUnitTest is Test {
         uint256 repayAll = type(uint256).max;
         expectRepayAllowed(payer, repayAll);
 
-        // The market borrow index rises from 1e18 to 1.04e18, 
-        // so the borrower’s debt becomes 50 × 1.04 = 52 
+        // The market borrow index rises from 1e18 to 1.04e18,
+        // so the borrower’s debt becomes 50 × 1.04 = 52
         // and total market debt becomes 100 × 1.04 = 104
 
         // payer wants to repay all of borrower's debt, including accrued interest that

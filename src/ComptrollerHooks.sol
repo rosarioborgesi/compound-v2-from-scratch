@@ -25,7 +25,6 @@ import {CTokenInterface} from "./interfaces/CTokenInterface.sol";
 ///      The closest analogy is Uniswap V4's hook system, but those are for customizing
 ///      pool behavior, not for cross-pool risk management.
 contract ComptrollerHooks is ComptrollerLiquidity {
-
     // ============ Policy Hooks ============
 
     /// @notice Check if minting (supplying) is allowed in this market
@@ -61,8 +60,7 @@ contract ComptrollerHooks is ComptrollerLiquidity {
         }
 
         // Check hypothetical liquidity: "what if this user redeemed redeemTokens?"
-        (, , uint256 shortfall) =
-            _getHypotheticalAccountLiquidityInternal(redeemer, cToken, redeemTokens, 0);
+        (,, uint256 shortfall) = _getHypotheticalAccountLiquidityInternal(redeemer, cToken, redeemTokens, 0);
         require(shortfall == 0, "Comptroller: insufficient liquidity after redeem");
 
         return 0;
@@ -98,8 +96,7 @@ contract ComptrollerHooks is ComptrollerLiquidity {
         require(oracle.getUnderlyingPrice(cToken) != 0, "Comptroller: oracle price is zero");
 
         // Check hypothetical liquidity: "what if this user borrowed borrowAmount more?"
-        (, , uint256 shortfall) =
-            _getHypotheticalAccountLiquidityInternal(borrower, cToken, 0, borrowAmount);
+        (,, uint256 shortfall) = _getHypotheticalAccountLiquidityInternal(borrower, cToken, 0, borrowAmount);
         require(shortfall == 0, "Comptroller: insufficient collateral for borrow");
 
         return 0;
@@ -145,21 +142,17 @@ contract ComptrollerHooks is ComptrollerLiquidity {
         require(markets[cTokenCollateral].isListed, "Comptroller: collateral market not listed");
 
         // The borrower must be underwater (shortfall > 0)
-        (, , uint256 shortfall) = getAccountLiquidity(borrower);
+        (,, uint256 shortfall) = getAccountLiquidity(borrower);
         require(shortfall > 0, "Comptroller: borrower is not underwater");
 
         // The repay amount must not exceed closeFactor * borrower's borrow balance
         // This prevents over-liquidation.
         // We use getAccountSnapshot to get the borrower's specific borrow balance
         // (not totalBorrows, which is the entire market's borrows).
-        (, , uint256 borrowerBorrowBalance, ) =
-            CTokenInterface(cTokenBorrowed).getAccountSnapshot(borrower);
+        (,, uint256 borrowerBorrowBalance,) = CTokenInterface(cTokenBorrowed).getAccountSnapshot(borrower);
 
         // maxClose = closeFactor * borrowBalance
-        uint256 maxClose = mul_ScalarTruncate(
-            Exp({ mantissa: closeFactorMantissa }),
-            borrowerBorrowBalance
-        );
+        uint256 maxClose = mul_ScalarTruncate(Exp({mantissa: closeFactorMantissa}), borrowerBorrowBalance);
         require(repayAmount <= maxClose, "Comptroller: repay exceeds close factor limit");
 
         return 0;
@@ -172,13 +165,11 @@ contract ComptrollerHooks is ComptrollerLiquidity {
     /// @param cTokenCollateral The market whose tokens are being seized
     /// @param cTokenBorrowed The market where the debt was repaid
     /// @return 0 if allowed
-    function seizeAllowed(
-        address cTokenCollateral,
-        address cTokenBorrowed,
-        address,
-        address,
-        uint256
-    ) external view returns (uint256) {
+    function seizeAllowed(address cTokenCollateral, address cTokenBorrowed, address, address, uint256)
+        external
+        view
+        returns (uint256)
+    {
         require(markets[cTokenCollateral].isListed, "Comptroller: collateral market not listed");
         require(markets[cTokenBorrowed].isListed, "Comptroller: borrowed market not listed");
 
@@ -196,7 +187,11 @@ contract ComptrollerHooks is ComptrollerLiquidity {
     /// @param src The sender
     /// @param transferTokens The number of cTokens being transferred
     /// @return 0 if allowed
-    function transferAllowed(address cToken, address src, address, uint256 transferTokens) external view returns (uint256) {
+    function transferAllowed(address cToken, address src, address, uint256 transferTokens)
+        external
+        view
+        returns (uint256)
+    {
         require(markets[cToken].isListed, "Comptroller: market not listed");
 
         // If the sender hasn't entered this market, the transfer doesn't affect collateral
@@ -205,8 +200,7 @@ contract ComptrollerHooks is ComptrollerLiquidity {
         }
 
         // Check hypothetical liquidity: "what if src redeemed transferTokens?"
-        (, , uint256 shortfall) =
-            _getHypotheticalAccountLiquidityInternal(src, cToken, transferTokens, 0);
+        (,, uint256 shortfall) = _getHypotheticalAccountLiquidityInternal(src, cToken, transferTokens, 0);
         require(shortfall == 0, "Comptroller: insufficient liquidity after transfer");
 
         return 0;
@@ -234,19 +228,18 @@ contract ComptrollerHooks is ComptrollerLiquidity {
     /// @param cTokenCollateral The market where collateral is seized
     /// @param actualRepayAmount The actual amount of debt repaid (in underlying units)
     /// @return (error code, number of cTokens to seize)
-    function liquidateCalculateSeizeTokens(
-        address cTokenBorrowed,
-        address cTokenCollateral,
-        uint256 actualRepayAmount
-    ) external view returns (uint256, uint256) {
+    function liquidateCalculateSeizeTokens(address cTokenBorrowed, address cTokenCollateral, uint256 actualRepayAmount)
+        external
+        view
+        returns (uint256, uint256)
+    {
         // Get oracle prices for both assets
         uint256 priceBorrowed = oracle.getUnderlyingPrice(cTokenBorrowed);
         uint256 priceCollateral = oracle.getUnderlyingPrice(cTokenCollateral);
         require(priceBorrowed > 0 && priceCollateral > 0, "Comptroller: oracle price is zero");
 
         // Get the collateral market's exchange rate
-        (, , , uint256 exchangeRateMantissa) =
-            CTokenInterface(cTokenCollateral).getAccountSnapshot(address(0));
+        (,,, uint256 exchangeRateMantissa) = CTokenInterface(cTokenCollateral).getAccountSnapshot(address(0));
         // Note: In a real implementation, we'd call exchangeRateStored() directly.
         // Using getAccountSnapshot with address(0) gives us the exchange rate.
 
@@ -258,14 +251,8 @@ contract ComptrollerHooks is ComptrollerLiquidity {
         // seizeAmount = numerator * actualRepayAmount (underlying units)
         // seizeTokens = seizeAmount / (priceCollateral * exchangeRate)
 
-        Exp memory numerator = mul_(
-            Exp({ mantissa: liquidationIncentiveMantissa }),
-            Exp({ mantissa: priceBorrowed })
-        );
-        Exp memory denominator = mul_(
-            Exp({ mantissa: priceCollateral }),
-            Exp({ mantissa: exchangeRateMantissa })
-        );
+        Exp memory numerator = mul_(Exp({mantissa: liquidationIncentiveMantissa}), Exp({mantissa: priceBorrowed}));
+        Exp memory denominator = mul_(Exp({mantissa: priceCollateral}), Exp({mantissa: exchangeRateMantissa}));
         Exp memory ratio = div_(numerator, denominator);
         uint256 seizeTokens = mul_ScalarTruncate(ratio, actualRepayAmount);
 

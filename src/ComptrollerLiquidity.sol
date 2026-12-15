@@ -31,7 +31,6 @@ import {CTokenInterface} from "./interfaces/CTokenInterface.sol";
 ///      actually doing it. This is used to CHECK whether a borrow/redeem is safe before
 ///      allowing it.
 contract ComptrollerLiquidity is ComptrollerMarkets {
-
     /// @notice Get the current liquidity/shortfall for an account
     /// @dev This is the public entry point. It calls the internal hypothetical function
     ///      with no modifications (no hypothetical redeem or borrow).
@@ -68,7 +67,6 @@ contract ComptrollerLiquidity is ComptrollerMarkets {
         uint256 redeemTokens,
         uint256 borrowAmount
     ) internal view override returns (uint256, uint256, uint256) {
-
         // Accumulators for total collateral and total borrows (in oracle price units)
         uint256 sumCollateral = 0;
         uint256 sumBorrowPlusEffects = 0;
@@ -103,9 +101,9 @@ contract ComptrollerLiquidity is ComptrollerMarkets {
             //    c) dollar value * collateralFactor = risk-adjusted collateral value
             //
             //    We combine all three multiplications for efficiency.
-            Exp memory collateralFactor = Exp({ mantissa: collateralFactorMantissa });
-            Exp memory exchangeRate = Exp({ mantissa: exchangeRateMantissa });
-            Exp memory oraclePrice = Exp({ mantissa: oraclePriceMantissa });
+            Exp memory collateralFactor = Exp({mantissa: collateralFactorMantissa});
+            Exp memory exchangeRate = Exp({mantissa: exchangeRateMantissa});
+            Exp memory oraclePrice = Exp({mantissa: oraclePriceMantissa});
 
             // tokensToDenom = collateralFactor * exchangeRate * oraclePrice
             Exp memory tokensToDenom = mul_(mul_(collateralFactor, exchangeRate), oraclePrice);
@@ -122,7 +120,7 @@ contract ComptrollerLiquidity is ComptrollerMarkets {
             if (asset == cTokenModify) {
                 // If redeeming: reduce collateral by the redeemed amount
                 // sumCollateral -= redeemTokens * tokensToDenom
-                
+
                 // increasing the "borrow side" by the value of redeemed tokens is mathematically equivalent to decreasing the collateral side).
                 // This avoids a subtraction that could underflow
                 sumBorrowPlusEffects += mul_ScalarTruncate(tokensToDenom, redeemTokens);

@@ -109,11 +109,11 @@ contract CTokenLiquidateUnitTest is Test {
         // The borrow index rose from 1.00 to 1.04 after 4% interest.
         assertEq(market.borrowIndex(), 1.04e18);
 
-        // The borrower owed 50 × 1.04 = 52 after interest. 
+        // The borrower owed 50 × 1.04 = 52 after interest.
         // The repayment reduced that to 52 − 20 = 32
         assertEq(borrowerDebt, 32e18);
 
-        // The borrower accounts for all outstanding debt in the test market, 
+        // The borrower accounts for all outstanding debt in the test market,
         // so total borrows also end at 32.
         assertEq(market.totalBorrows(), 32e18);
         // The market received all 20 underlying tokens, increasing cash from 148 to 168.

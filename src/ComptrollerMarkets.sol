@@ -39,10 +39,10 @@ contract ComptrollerMarkets is ComptrollerStorage {
         require(msg.sender == admin, "Comptroller: only admin");
         require(newCloseFactorMantissa >= 0.05e18, "Comptroller: close factor too low");
         require(newCloseFactorMantissa <= 0.9e18, "Comptroller: close factor too high");
-        
+
         uint256 old = closeFactorMantissa;
         closeFactorMantissa = newCloseFactorMantissa;
-        
+
         emit NewCloseFactor(old, newCloseFactorMantissa);
     }
 
@@ -53,10 +53,10 @@ contract ComptrollerMarkets is ComptrollerStorage {
         require(msg.sender == admin, "Comptroller: only admin");
         require(newLiquidationIncentiveMantissa >= 1e18, "Comptroller: incentive below 1.0");
         require(newLiquidationIncentiveMantissa <= 1.5e18, "Comptroller: incentive too high");
-        
+
         uint256 old = liquidationIncentiveMantissa;
         liquidationIncentiveMantissa = newLiquidationIncentiveMantissa;
-        
+
         emit NewLiquidationIncentive(old, newLiquidationIncentiveMantissa);
     }
 
@@ -148,7 +148,7 @@ contract ComptrollerMarkets is ComptrollerStorage {
     /// @return 0 on success
     function exitMarket(address cToken) external returns (uint256) {
         // Get the user's snapshot in this market
-        (uint256 err, uint256 cTokenBalance, uint256 borrowBalance, ) =
+        (uint256 err, uint256 cTokenBalance, uint256 borrowBalance,) =
             CTokenInterface(cToken).getAccountSnapshot(msg.sender);
         require(err == 0, "Comptroller: snapshot error");
 
@@ -157,7 +157,7 @@ contract ComptrollerMarkets is ComptrollerStorage {
 
         // Check if removing this collateral would cause a shortfall
         // We use the hypothetical liquidity check: "what if this user redeemed ALL their tokens?"
-        (uint256 errLiq, , uint256 shortfall) =
+        (uint256 errLiq,, uint256 shortfall) =
             _getHypotheticalAccountLiquidityInternal(msg.sender, cToken, cTokenBalance, 0);
         require(errLiq == 0, "Comptroller: liquidity calculation error");
         require(shortfall == 0, "Comptroller: insufficient liquidity to exit market");

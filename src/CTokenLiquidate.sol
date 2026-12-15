@@ -46,7 +46,6 @@ import {CTokenInterface} from "./interfaces/CTokenInterface.sol";
 ///      liquidation. In the broader DeFi context, Aave uses a nearly identical liquidation
 ///      pattern. MakerDAO uses a different auction-based approach.
 abstract contract CTokenLiquidate is CTokenRepay {
-
     /// @notice Liquidate an underwater borrower's position
     /// @dev Entry point. Accrues interest on BOTH markets before proceeding.
     ///      Why both markets? Because:
@@ -56,11 +55,7 @@ abstract contract CTokenLiquidate is CTokenRepay {
     /// @param borrower The account being liquidated
     /// @param repayAmount The amount of borrowed asset the liquidator is repaying
     /// @param cTokenCollateral The cToken market from which to seize collateral
-    function liquidateBorrowInternal(
-        address borrower,
-        uint256 repayAmount,
-        CTokenInterface cTokenCollateral
-    ) internal {
+    function liquidateBorrowInternal(address borrower, uint256 repayAmount, CTokenInterface cTokenCollateral) internal {
         // Accrue interest on the borrowed market (this contract)
         accrueInterest();
 
@@ -99,7 +94,7 @@ abstract contract CTokenLiquidate is CTokenRepay {
         // 1. Policy check: is this liquidation allowed?
         //    The Comptroller checks: markets listed, borrower underwater, amount within close factor
         uint256 allowed = comptroller.liquidateBorrowAllowed(
-            address(this),           // cTokenBorrowed (this market)
+            address(this), // cTokenBorrowed (this market)
             address(cTokenCollateral), // where collateral will be seized
             liquidator,
             borrower,
@@ -121,16 +116,15 @@ abstract contract CTokenLiquidate is CTokenRepay {
         //    seizeTokens = (actualRepayAmount * liquidationIncentive * priceBorrowed)
         //                / (priceCollateral * exchangeRate)
         (uint256 errCalc, uint256 seizeTokens) = comptroller.liquidateCalculateSeizeTokens(
-            address(this),             // cTokenBorrowed (for price lookup)
-            address(cTokenCollateral),  // cTokenCollateral (for price + exchange rate)
-            actualRepayAmount           // how much was actually repaid
+            address(this), // cTokenBorrowed (for price lookup)
+            address(cTokenCollateral), // cTokenCollateral (for price + exchange rate)
+            actualRepayAmount // how much was actually repaid
         );
         require(errCalc == 0, "CToken: seize calculation failed");
 
         // Verify the borrower has enough collateral cTokens to seize
         // (getAccountSnapshot returns: error, cTokenBalance, borrowBalance, exchangeRate)
-        (uint256 errSnap, uint256 borrowerCollateralBalance, , ) =
-            cTokenCollateral.getAccountSnapshot(borrower);
+        (uint256 errSnap, uint256 borrowerCollateralBalance,,) = cTokenCollateral.getAccountSnapshot(borrower);
         require(errSnap == 0, "CToken: collateral snapshot failed");
         require(seizeTokens <= borrowerCollateralBalance, "CToken: insufficient collateral to seize");
 
@@ -175,15 +169,11 @@ abstract contract CTokenLiquidate is CTokenRepay {
     /// @param liquidator The account receiving the seized collateral
     /// @param borrower The account losing the collateral
     /// @param seizeTokens The total number of cTokens being seized
-    function seizeInternal(
-        address liquidator,
-        address borrower,
-        uint256 seizeTokens
-    ) internal {
+    function seizeInternal(address liquidator, address borrower, uint256 seizeTokens) internal {
         // Check with Comptroller
         uint256 allowed = comptroller.seizeAllowed(
-            address(this),   // cTokenCollateral
-            address(this),   // cTokenBorrowed (same market in this case)
+            address(this), // cTokenCollateral
+            address(this), // cTokenBorrowed (same market in this case)
             liquidator,
             borrower,
             seizeTokens
@@ -201,7 +191,7 @@ abstract contract CTokenLiquidate is CTokenRepay {
         //   If seizeTokens = 100 cETH:
         //     protocolSeizeTokens = 100 * 0.028 = 2.8 cETH
         //     liquidatorSeizeTokens = 100 - 2.8 = 97.2 cETH
-        uint256 protocolSeizeTokens = mul_(seizeTokens, Exp({ mantissa: protocolSeizeShareMantissa }));
+        uint256 protocolSeizeTokens = mul_(seizeTokens, Exp({mantissa: protocolSeizeShareMantissa}));
         uint256 liquidatorSeizeTokens = seizeTokens - protocolSeizeTokens;
 
         // Convert protocol's seized cTokens to underlying value for reserves
@@ -209,7 +199,7 @@ abstract contract CTokenLiquidate is CTokenRepay {
         // the equivalent underlying value (exchangeRate * protocolSeizeTokens) to
         // reserves. Since totalSupply drops by protocolSeizeTokens and reserves rise
         // by their exchange-rate value, the exchange rate is preserved (not increased).
-        Exp memory exchangeRate = Exp({ mantissa: exchangeRateStoredInternal() });
+        Exp memory exchangeRate = Exp({mantissa: exchangeRateStoredInternal()});
         uint256 protocolSeizeAmount = mul_ScalarTruncate(exchangeRate, protocolSeizeTokens);
 
         // Update balances
