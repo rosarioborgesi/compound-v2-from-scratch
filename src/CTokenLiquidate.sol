@@ -221,7 +221,9 @@ abstract contract CTokenLiquidate is CTokenRepay {
     /// @param liquidator The account receiving the collateral
     /// @param borrower The account losing the collateral
     /// @param seizeTokens The number of cTokens to seize
-    function seize(address liquidator, address borrower, uint256 seizeTokens) external {
+    /// @return 0 on success
+    function seize(address liquidator, address borrower, uint256 seizeTokens) external returns (uint256) {
         seizeInternal(liquidator, borrower, seizeTokens);
+        return 0;
     }
 }
