@@ -1,12 +1,11 @@
 ## Compound V2 From Scratch
 
-This is an educational project. I am rebuilding the compound V2 project from scratch at Zelaynx Academy https://academy.zealynx.io/ sing **Solidity 0.8.35** and **Foundry**.
+This is an educational project. I have rebuilt Compound V2 project from scratch at [Zelaynx Academy](https://academy.zealynx.io/), using **Solidity 0.8.35** and **Foundry**.
 
-
+I have added unit and integration tests to each module to understand how each function works and how the main operations: deposit, redeem, borrow and repay work.
 
 ## References
-
-Link to the original repo of Compound V2 https://github.com/compound-finance/compound-protocol
+- [Compound V2 Repo](https://github.com/compound-finance/compound-protocol)
 
 
 ## Connect With Me
