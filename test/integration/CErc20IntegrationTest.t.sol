@@ -207,9 +207,12 @@ contract CErc20IntegrationTest is Test {
     // verifies that Alice can deposit WETH as collateral and borrow USDC.
     function test_BorrowTransfersUnderlyingAndRecordsDebt() public {
         
-        // Bib deposits 100,000 USDC into the protocol
+        
         uint256 usdcSupply = 100_000e6;
+        // Bob receives 100,000 USDC 
         usdc.mint(bob, usdcSupply);
+
+        // Bob deposits 100,000 USDC into the protocol
         vm.startPrank(bob);
         assertTrue(usdc.approve(address(usdcMarket), usdcSupply));
         assertEq(usdcMarket.mint(usdcSupply), 0);
@@ -226,12 +229,12 @@ contract CErc20IntegrationTest is Test {
         address[] memory markets = new address[](1);
         markets[0] = address(wethMarket);
 
-        // Alice pledges her 100 WETH deposit as collateral.
+        // Alice deposits 100 WETH
         vm.startPrank(alice);
         assertTrue(weth.approve(address(wethMarket), wethDeposit));
         assertEq(wethMarket.mint(wethDeposit), 0);
 
-        // Alice sets his deposit (100 WETH) as collateral
+        // Alice pledges her 100 WETH deposit as collateral.
         uint256[] memory results = comptroller.enterMarkets(markets);
         assertEq(results[0], 0);
         // Alice borrows 80,000 USDC
@@ -291,7 +294,7 @@ contract CErc20IntegrationTest is Test {
         // Alice deposits 100 WETH and receives 5,000 cWETH
         assertTrue(weth.approve(address(wethMarket), wethDeposit));
         assertEq(wethMarket.mint(wethDeposit), 0);
-        // Alices pledges his 100 WETH deposit as collateral
+        // Alice pledges her 100 WETH deposit as collateral
         uint256[] memory results = comptroller.enterMarkets(markets);
         assertEq(results[0], 0);
         // Alice borrows 80,000 USDC
@@ -356,7 +359,7 @@ contract CErc20IntegrationTest is Test {
         // Alice deposits 100 WETH, receives 5,000 cWETH
         assertTrue(weth.approve(address(wethMarket), wethDeposit));
         assertEq(wethMarket.mint(wethDeposit), 0);
-        // Alice puts up his 100 WETH deposit as collateral
+        // Alice puts up her 100 WETH deposit as collateral
         uint256[] memory results = comptroller.enterMarkets(markets);
         assertEq(results[0], 0);
         // Alice borrows 80,000 USDC.
@@ -522,6 +525,12 @@ contract CErc20IntegrationTest is Test {
         // Alice borrows 80,000 USDC.
         assertEq(usdcMarket.borrow(borrowAmount), 0);
 
+        // Alice's $150,000 borrowing limit minus $80,000 of debt leaves $70,000 available.
+        (uint256 errorCode, uint256 liquidity, uint256 shortfall) = comptroller.getAccountLiquidity(alice);
+        assertEq(errorCode, 0);
+        assertEq(liquidity, 70_000e18);
+        assertEq(shortfall, 0);
+
         // At $2,000 per WETH, Alice can transfer 100 cWETH and still cover her USDC debt.
         assertTrue(wethMarket.transfer(bob, transferAmount));
         vm.stopPrank();
@@ -536,7 +545,7 @@ contract CErc20IntegrationTest is Test {
         // The transfer succeeds because Alice’s remaining 4,900 cWETH represent 98 WETH. 
         // At $2,000 per WETH and a 75% collateral factor, that supports 98 × $2,000 × 75% = $147,000 in borrowing. 
         // After subtracting her $80,000 debt, the Comptroller reports $67,000 in available borrowing power
-        (uint256 errorCode, uint256 liquidity, uint256 shortfall) = comptroller.getAccountLiquidity(alice);
+        (errorCode, liquidity, shortfall) = comptroller.getAccountLiquidity(alice);
         assertEq(errorCode, 0);
         assertEq(liquidity, 67_000e18);
         assertEq(shortfall, 0);
